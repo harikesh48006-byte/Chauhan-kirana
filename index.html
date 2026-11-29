@@ -1354,22 +1354,10 @@ async function sendOrder(){
      btn.innerText = origBtnText;
      const imageFile = new File([blob], `Parchi_${name.replace(/\s+/g, '_')}.png`, { type: 'image/png' });
 
-     if (navigator.canShare && navigator.canShare({ files: [imageFile] })) {
-       try {
-         await navigator.share({ files: [imageFile], title: 'Chauhan Kirana Parchi', text: orderText });
-         return;
-       } catch (err) {}
-     }
-
-     const downloadUrl = URL.createObjectURL(blob);
-     const link = document.createElement("a");
-     link.href = downloadUrl;
-     link.download = `Chauhan_Kirana_Parchi.png`;
-     document.body.appendChild(link);
-     link.click();
-     document.body.removeChild(link);
-
-     openDirectWhatsApp(SHOP_WHATSAPP, orderText);
+     window.ckPendingReceiptFile = imageFile;
+     window.ckPendingReceiptText = orderText;
+     const panel=document.getElementById('ckReceiptChoicePanel');
+     if(panel) panel.style.display='flex';
    }, 'image/png');
  } catch(e){
    btn.innerText = origBtnText;
@@ -2254,12 +2242,12 @@ function ckAccountMsg(t,good=false){const e=document.getElementById('ckAccountMe
 function ckOpenCustomerAccount(){ckRegisterMode=false;const nf=document.getElementById('ckNameField');if(nf)nf.style.display='none';const h=document.getElementById('ckLoginHeading');if(h)h.textContent='👤 Login / Register';const gate=document.getElementById('ckWelcome');if(gate)gate.style.display='block';const store=document.getElementById('storeApp');if(store)store.style.display='none';window.scrollTo(0,0);}
 function ckCloseCustomerAccount(){const gate=document.getElementById('ckWelcome');if(gate)gate.style.display='none';}
 
-function ckOpenProfilePage(){const page=document.getElementById('ckProfilePage');if(!page)return;page.style.display='block';const fields=document.getElementById('ckProfilePageFields'),hint=document.getElementById('ckProfileLoginHint'),status=document.getElementById('ckProfilePageStatus');if(ckCustomerSession&&ckCustomerSession.token){fields.style.display='block';hint.style.display='none';status.textContent='Aapka customer profile aur saved address.';ckPopulateProfile(ckCustomerSession);ckLoadFixedAddress();}else{fields.style.display='none';hint.style.display='block';status.textContent='Profile banane ke liye pehle Login / Register karein.';}}
+async function ckOpenProfilePage(){const page=document.getElementById('ckProfilePage');if(!page)return;page.style.display='block';const fields=document.getElementById('ckProfilePageFields'),hint=document.getElementById('ckProfileLoginHint'),status=document.getElementById('ckProfilePageStatus');if(adminPin&&(adminRole==='owner'||adminRole==='family')){fields.style.display='block';hint.style.display='none';status.textContent='Admin / Owner Profile';document.querySelector('#ckProfilePage h2').textContent='🛡️ Admin / Owner Profile';document.getElementById('ckProfileId').previousElementSibling.textContent='Admin ID';document.getElementById('ckProfileName').disabled=false;document.getElementById('ckProfileMobile').value='';document.getElementById('ckProfileMessage').textContent='Profile load ho raha hai…';try{const r=await api('adminGetProfile',{},adminPin);document.getElementById('ckProfileId').value=r.profile.adminId;document.getElementById('ckProfileName').value=r.profile.name||'';document.getElementById('ckProfileMobile').value=r.profile.mobile||'';document.getElementById('ckProfileMessage').textContent='Admin ID: '+r.profile.adminId;}catch(e){document.getElementById('ckProfileMessage').textContent='Profile load nahi hua: '+e.message;}return;}if(ckCustomerSession&&ckCustomerSession.token){fields.style.display='block';hint.style.display='none';status.textContent='Aapka customer profile aur saved address.';document.querySelector('#ckProfilePage h2').textContent='👤 My Profile / मेरी प्रोफाइल';ckPopulateProfile(ckCustomerSession);ckLoadFixedAddress();}else{fields.style.display='none';hint.style.display='block';status.textContent='Profile banane ke liye pehle Login / Register karein.';}}
 function ckCloseProfilePage(){const p=document.getElementById('ckProfilePage');if(p)p.style.display='none';}
 function ckFixedAddressKey(){return 'ck_fixed_address_'+String(ckCustomerSession?.mobile||'guest');}
 function ckLoadFixedAddress(){try{const a=JSON.parse(localStorage.getItem(ckFixedAddressKey())||'null');if(a){document.getElementById('ckFixedTola').value=a.tola||'';document.getElementById('ckFixedLandmark').value=a.landmark||'';}}catch(e){}}
 function ckSaveFixedAddress(){if(!ckCustomerSession?.token)return alert('Pehle login karein.');const tola=document.getElementById('ckFixedTola').value.trim(),landmark=document.getElementById('ckFixedLandmark').value.trim();if(!tola||!landmark)return alert('Gaon/Tola aur Landmark dono bharein.');localStorage.setItem(ckFixedAddressKey(),JSON.stringify({tola,landmark,savedAt:new Date().toISOString()}));const a=document.getElementById('custTola'),b=document.getElementById('custLandmark');if(a)a.value=tola;if(b)b.value=landmark;document.getElementById('ckProfileMessage').textContent='Fixed address is device par save ho gaya.';}
-function ckApplyAdminButtonVisibility(){const b=document.getElementById('adminOpenBtn');if(b)b.style.display=(adminPin&&(adminRole==='owner'||adminPermissions.includes('products')))?'block':'none';}
+function ckApplyAdminButtonVisibility(){const b=document.getElementById('adminOpenBtn');if(b)b.style.display=(adminPin&&(adminRole==='owner'||Array.isArray(adminPermissions)&&adminPermissions.length>0))?'block':'none';}
 
 function ckApplyCustomerSession(s){
  ckCustomerSession=s;
@@ -2480,5 +2468,64 @@ body:not(.ck-location-verified) #ckLocationGate{display:none!important}
 })();
 </script>
 
+
+<!-- V26.1 CONSOLIDATED CORRECTIONS -->
+<style id="ck-v26-corrections">
+@media(max-width:700px){.shop-name{font-size:clamp(25px,7vw,34px)!important;line-height:1.15!important;letter-spacing:.1px}.top{padding-top:5px!important;margin-top:0!important}.brand-strip{display:none!important}header .head-inner{padding-top:4px!important}}
+#ckCategoryGrid{display:flex!important;gap:12px!important;overflow-x:auto!important;scroll-snap-type:x mandatory!important;padding:8px 2px 14px!important;-webkit-overflow-scrolling:touch}
+#ckCategoryGrid>*{flex:0 0 118px!important;scroll-snap-align:start!important}
+.ck-product-inline-edit{position:absolute!important;top:8px!important;left:8px!important;z-index:5!important;background:#fff7ed!important;color:#9a3412!important;border:1px solid #fdba74!important;border-radius:10px!important;padding:7px 10px!important;font-weight:900!important;box-shadow:0 2px 8px #0002}
+#ckProductDetailModal .ck-v18-sheet{position:relative}
+#ckDetailEdit{display:block!important;margin:0 0 12px!important}
+#cartBar{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(96%,680px)!important;box-sizing:border-box!important;justify-content:space-between!important;gap:10px!important}
+#cartBar #orderSubmitBtn{white-space:normal!important;max-width:65%!important}
+#ckMapPicker{position:fixed;inset:0;z-index:100500;background:#0009;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
+#ckMapPicker .ck-map-card{width:min(100%,760px);height:min(92vh,760px);background:white;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:9px}
+#ckMapCanvas{height: min(58vh,520px);min-height:300px;border-radius:12px;overflow:hidden;z-index:1}
+#ckMapSearchRow{display:flex;gap:7px}#ckMapSearchRow input{flex:1;min-width:0;padding:11px;border:1px solid #cbd5e1;border-radius:10px}
+.ck-receipt-choice{position:fixed;inset:0;z-index:100600;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.ck-receipt-choice-card{width:min(100%,430px);background:#fff;border-radius:18px;padding:20px;box-shadow:0 15px 45px #0004}
+.ck-receipt-choice-card button{width:100%;margin:6px 0;padding:13px;border:0;border-radius:11px;background:#176b43;color:white;font-weight:900;font-size:15px}
+.ck-receipt-choice-card button.secondary{background:#f0fdf4;color:#14532d;border:1px solid #bbf7d0}
+#ckDeliveryMapInput{display:none!important}
+body:not(.ck-location-verified) #ckLocationGate{display:block!important}
+body:not(.ck-location-verified) .ck-shop-finder,body:not(.ck-location-verified) main.container{display:none!important}
+</style>
+<div id="ckMapPicker"><div class="ck-map-card"><div style="display:flex;justify-content:space-between;align-items:center"><b>📍 घर की सही लोकेशन चुनें</b><button onclick="ckCloseMapPicker()" style="border:0;border-radius:9px;padding:7px 12px">✕</button></div><div id="ckMapSearchRow"><input id="ckMapSearch" placeholder="गांव / मोहल्ला / पता खोजें"><button onclick="ckSearchMapAddress()" class="primary">खोजें</button></div><div id="ckMapCanvas"></div><div id="ckMapStatus" class="muted">Map ko move karke pin apne ghar par set karein.</div><div style="display:flex;gap:8px"><button onclick="ckMapUseGPS()" class="rating-btn" style="flex:1">◎ मेरी लोकेशन</button><button onclick="ckConfirmMapLocation()" class="primary" style="flex:1">इस जगह को पक्का करें</button></div></div></div>
+<div id="ckReceiptChoicePanel" class="ck-receipt-choice"><div class="ck-receipt-choice-card"><h2 style="margin:0 0 8px;color:#14532d">🧾 आपकी पर्ची तैयार है</h2><p style="color:#64748b;font-size:14px">WhatsApp par bhejne ka tarika chunein:</p><button onclick="ckShareReceipt('both')">📲 Text List + Parchi Dono Bhejein</button><button onclick="ckShareReceipt('receipt')">🧾 Sirf Parchi Bhejein</button><button class="secondary" onclick="ckShareReceipt('text')">📝 Sirf Text List Bhejein</button><button class="secondary" onclick="ckDownloadReceipt()">⬇️ Parchi Download (Backup)</button><button class="secondary" onclick="ckCloseReceiptChoice()">Baad Mein</button><p id="ckReceiptChoiceStatus" class="muted" style="text-align:center"></p></div></div>
+<script id="ck-v26-correction-logic">
+// Receipt image is generated once; sharing is a separate explicit user action.
+function ckCloseReceiptChoice(){const p=document.getElementById('ckReceiptChoicePanel');if(p)p.style.display='none';}
+async function ckShareReceipt(mode){const f=window.ckPendingReceiptFile,t=window.ckPendingReceiptText||'';if(!f){alert('Parchi abhi taiyar nahi hai.');return;}const status=document.getElementById('ckReceiptChoiceStatus');if(mode==='text'){openDirectWhatsApp(SHOP_WHATSAPP,t);ckCloseReceiptChoice();return;}if(!navigator.share||!navigator.canShare||!navigator.canShare({files:[f]})){status.textContent='Is browser mein direct image share available nahi. Backup Download use karein.';return;}const data={files:[f],title:'Chauhan Kirana Store Parchi'};if(mode==='both')data.text=t;try{const promise=navigator.share(data);status.textContent='Share menu khul raha hai…';await promise;ckCloseReceiptChoice();}catch(e){if(e.name!=='AbortError')status.textContent='Share nahi hua. Dobara try karein ya Download karein.';}}
+function ckDownloadReceipt(){const f=window.ckPendingReceiptFile;if(!f)return alert('Parchi ready nahi hai.');const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name||'Chauhan_Kirana_Parchi.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);}
+// Product edit from detail popup opens the authenticated admin panel and scrolls to edit form.
+const ckV26OldEditProduct=window.editProduct;
+window.editProduct=function(id){if(typeof ckCanInlineEditProducts!=='function'||!ckCanInlineEditProducts()){alert('Owner ya Products permission wale Admin hi edit kar sakte hain.');return;}ckV26OldEditProduct(id);const modal=document.getElementById('adminModal');if(modal)modal.classList.remove('hidden');const login=document.getElementById('loginBox'),panel=document.getElementById('adminPanel');if(login&&panel&&adminPin){login.classList.add('hidden');panel.classList.remove('hidden');}setTimeout(()=>{const f=document.getElementById('pName');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});},150);};
+// Preserve the existing V26 category popup implementation and only enforce swipe rail.
+const ckExistingCategoryGrid=document.getElementById('ckCategoryGrid');if(ckExistingCategoryGrid)ckExistingCategoryGrid.classList.add('ck-category-slider');
+// Location picker based on OpenStreetMap/Leaflet. No paid Google Maps key required.
+let ckMap=null,ckMapMarker=null,ckMapPoint=null;
+function ckOpenMapPicker(){document.getElementById('ckMapPicker').style.display='flex';if(!window.L){const st=document.getElementById('ckMapStatus');st.textContent='Map library load nahi hui. Internet connection check karein.';return;}setTimeout(()=>{if(!ckMap){ckMap=L.map('ckMapCanvas').setView([26.105092,83.709998],16);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(ckMap);ckMap.on('click',e=>ckSetMapPoint(e.latlng.lat,e.latlng.lng));}ckMap.invalidateSize();if(ckMapPoint)ckMap.setView([ckMapPoint.lat,ckMapPoint.lng],17);},180);}
+function ckCloseMapPicker(){document.getElementById('ckMapPicker').style.display='none';}
+function ckSetMapPoint(lat,lng){ckMapPoint={lat:Number(lat),lng:Number(lng)};if(ckMapMarker)ckMapMarker.setLatLng([lat,lng]);else ckMapMarker=L.marker([lat,lng],{draggable:true}).addTo(ckMap);ckMapMarker.off('dragend').on('dragend',e=>{const p=e.target.getLatLng();ckSetMapPoint(p.lat,p.lng);});document.getElementById('ckMapStatus').textContent='Pin: '+lat.toFixed(6)+', '+lng.toFixed(6)+' · Ab “इस जगह को पक्का करें” dabayein.';}
+function ckMapUseGPS(){if(!navigator.geolocation)return alert('GPS available nahi hai. Map par manually pin karein.');navigator.geolocation.getCurrentPosition(p=>{ckSetMapPoint(p.coords.latitude,p.coords.longitude);ckMap.setView([p.coords.latitude,p.coords.longitude],18);},()=>alert('GPS permission nahi mili. Map ko manually move karein.'),{enableHighAccuracy:true,timeout:15000});}
+async function ckSearchMapAddress(){const q=document.getElementById('ckMapSearch').value.trim();if(!q)return;const st=document.getElementById('ckMapStatus');st.textContent='पता खोजा जा रहा है…';try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q+', Mau, Uttar Pradesh, India'));const a=await r.json();if(!a.length)throw Error('पता नहीं मिला। Map par manually pin karein.');const lat=Number(a[0].lat),lng=Number(a[0].lon);ckSetMapPoint(lat,lng);ckMap.setView([lat,lng],17);st.textContent='जगह मिल गई। Pin ko ghar ke exact point par set karein.';}catch(e){st.textContent=e.message||'Search nahi hua.';}}
+function ckConfirmMapLocation(){if(!ckMapPoint)return alert('Map par ghar ki location pin karein.');customerCoords={...ckMapPoint};gps='https://maps.google.com/?q='+customerCoords.lat+','+customerCoords.lng;const chk=v9DistanceCheck();const status=document.getElementById('locStatus');const quote=document.getElementById('deliveryQuote');if(status)status.textContent=chk.ok?'✅ घर की लोकेशन सेट हो गई। दुकान से दूरी: '+chk.km.toFixed(2)+' KM':'❌ '+chk.msg;if(quote)quote.textContent=chk.ok?'आपके क्षेत्र में डिलीवरी उपलब्ध है। दूरी '+chk.km.toFixed(2)+' KM':'क्षमा करें, आपके क्षेत्र में डिलीवरी उपलब्ध नहीं है। दूरी: '+chk.km.toFixed(2)+' KM';if(chk.ok){localStorage.setItem('ck_confirmed_delivery_point',JSON.stringify(customerCoords));document.body.classList.add('ck-location-verified');}else{document.body.classList.remove('ck-location-verified');}ckCloseMapPicker();}
+// Replace the old coordinate-paste/GPS controls with one clear map pin action.
+function ckInstallMapLocationUI(){const input=document.getElementById('ckDeliveryMapInput');if(!input)return;const row=input.parentElement;const b=document.createElement('button');b.type='button';b.className='primary';b.style.cssText='width:100%;margin-top:8px';b.textContent='📍 नक्शे पर घर की जगह Pin करें';b.onclick=ckOpenMapPicker;input.insertAdjacentElement('afterend',b);const oldButtons=row.querySelectorAll('button');oldButtons.forEach(x=>{if(x!==b)x.style.display='none';});}
+// Store is locked until a valid destination within the service radius is pinned.
+function ckApplyLocationGate(){let saved=null;try{saved=JSON.parse(localStorage.getItem('ck_confirmed_delivery_point')||'null');}catch(e){}if(saved&&Number.isFinite(saved.lat)&&Number.isFinite(saved.lng)){customerCoords=saved;gps='https://maps.google.com/?q='+saved.lat+','+saved.lng;const c=v9DistanceCheck();if(c.ok){document.body.classList.add('ck-location-verified');return;}}document.body.classList.remove('ck-location-verified');const gate=document.getElementById('ckLocationGate');if(gate){gate.style.display='block';gate.innerHTML='<h3>📍 पहले अपने घर की लोकेशन चुनें</h3><p>डिलीवरी उपलब्धता जाँचने के लिए नक्शे पर अपने घर की सही जगह Pin करें। लोकेशन सेट होने के बाद ही दुकान का सामान दिखेगा।</p><button type="button" onclick="ckOpenMapPicker()">घर की लोकेशन Pin करें</button>';} }
+// Ticker and WhatsApp cart bar alignment.
+const ckTicker=document.getElementById('newItemsTicker');if(ckTicker){ckTicker.style.animationDuration='28s';ckTicker.style.animationTimingFunction='linear';}
+const ckShopName=document.querySelector('.shop-name');if(ckShopName)ckShopName.style.textShadow='0 2px 0 #dcfce7,0 4px 12px #14532d22';
+document.addEventListener('DOMContentLoaded',()=>{ckInstallMapLocationUI();ckApplyLocationGate();setTimeout(ckRenderCategoryRail,1200);});const ckRailTimer=setInterval(()=>{if(Array.isArray(productCategories)&&productCategories.length){ckRenderCategoryRail();clearInterval(ckRailTimer);}},1000);
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+
 </body></html>
 <style id="ck-v26-ticker">.new-ticker-track{overflow:hidden;white-space:nowrap}.new-ticker-text{display:inline-block;min-width:max-content;will-change:transform;animation:ckV26Ticker 42s linear infinite}@keyframes ckV26Ticker{0%{transform:translateX(100vw)}100%{transform:translateX(-100%)}}.offer .animate-marquee{animation-duration:42s!important}</style>
+
+<script id="ck-v26-admin-profile-save">
+const ckV26CustomerSaveProfile=window.ckSaveProfile;window.ckSaveProfile=async function(){if(adminPin&&(adminRole==='owner'||adminRole==='family')){const name=document.getElementById('ckProfileName').value.trim();try{const r=await api('adminSaveProfile',{profile:{name}},adminPin);document.getElementById('ckProfileId').value=r.profile.adminId;document.getElementById('ckProfileMessage').textContent='✅ Admin Profile save ho gaya. ID: '+r.profile.adminId;}catch(e){document.getElementById('ckProfileMessage').textContent='Save nahi hua: '+e.message;}return;}return ckV26CustomerSaveProfile();};
+</script>
